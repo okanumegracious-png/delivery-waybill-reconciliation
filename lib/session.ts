@@ -1,6 +1,8 @@
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
-const secret = new TextEncoder().encode(process.env.SESSION_SECRET || "development-only-change-this-secret-32");
+const secretValue = process.env.SESSION_SECRET;
+if (process.env.NODE_ENV === "production" && (!secretValue || secretValue.length < 32)) throw new Error("SESSION_SECRET must be configured with at least 32 characters.");
+const secret = new TextEncoder().encode(secretValue || "development-only-change-this-secret-32");
 export type SessionUser = { id: string; email: string; name: string; role: "ADMIN" | "PROCUREMENT" | "STOREKEEPER"; organizationId: string };
 export async function createSession(user: SessionUser) {
   const token = await new SignJWT(user).setProtectedHeader({ alg: "HS256" }).setIssuedAt().setExpirationTime("12h").sign(secret);
