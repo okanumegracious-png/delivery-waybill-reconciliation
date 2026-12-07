@@ -17,6 +17,7 @@ jobs:
         env:
           DATABASE_URL: postgresql://test:test@localhost:5432/test
       - run: npx prisma generate
+      - run: npm test
       - run: npx tsc --noEmit
         env:
           DATABASE_URL: postgresql://test:test@localhost:5432/test
