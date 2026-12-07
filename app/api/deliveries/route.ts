@@ -12,7 +12,7 @@ export async function POST(req:NextRequest) {
   if(b.lines.some(l=>!po.lines.some(p=>p.id===l.poLineId))) return NextResponse.json({error:"One or more PO lines are invalid."},{status:400});
   const supplier=await db.supplier.findUnique({where:{id:b.supplierId}});
   const delivery=await db.$transaction(async tx=>{
-   const d=await tx.delivery.create({data:{organizationId:s.organizationId,date:new Date(b.date),waybillNumber:b.waybillNumber,supplierId:b.supplierId,poId:b.poId,driverName:b.driverName,storekeeperName:b.storekeeperName,notes:b.notes}});
+   const d=await tx.delivery.create({data:{organizationId:s.organizationId,date:new Date(b.date),waybillNumber:b.waybillNumber,supplierId:b.supplierId,poId:b.poId,driverName:b.driverName,storekeeperName:b.storekeeperName,driverSignature:b.driverSignature,storekeeperSignature:b.storekeeperSignature,notes:b.notes}});
    let claimAmount=0; let hasException=false;
    for(const line of b.lines){
     const p=po.lines.find(x=>x.id===line.poLineId)!;
