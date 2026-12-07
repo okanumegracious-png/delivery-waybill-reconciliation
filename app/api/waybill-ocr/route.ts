@@ -73,8 +73,43 @@ export async function POST(req: NextRequest) {
       })
     });
     if (!response.ok) {
-      console.error("Waybill OCR provider error", response.status, (await response.text()).slice(0, 800));
-      return NextResponse.json({ error: "OCR could not read this image. You can continue by entering the details manually." }, { status: 502 });
+      const providerBody = await response.text();
+      let providerError: { message?: string; type?: string; code?: string } = {};
+      try {
+        const parsed = JSON.parse(providerBody);
+        providerError = parsed?.error || {};
+      } catch {
+        // Keep the provider response out of the user-facing message.
+      }
+      console.error("Waybill OCR provider error", response.status, {
+        type: providerError.type,
+        code: providerError.code,
+        message: providerError.message?.slice(0, 300)
+      });
+
+      if (
+        response.status === 429 &&
+        (providerError.code === "insufficient_quota" ||
+          providerError.code === "credit_balance_exhausted" ||
+          providerError.type === "insufficient_quota")
+      ) {
+        return NextResponse.json({
+          code: "OCR_CREDITS_EXHAUSTED",
+          error: "Automatic waybill reading is temporarily unavailable because the OpenAI API account has no credits remaining. Add API credits to restore OCR, or continue by entering the details manually."
+        }, { status: 503 });
+      }
+
+      if (response.status === 429) {
+        return NextResponse.json({
+          code: "OCR_RATE_LIMITED",
+          error: "Waybill reading is temporarily busy. Wait a moment and try again, or enter the details manually."
+        }, { status: 503 });
+      }
+
+      return NextResponse.json({
+        code: "OCR_PROVIDER_ERROR",
+        error: "The waybill reader could not process this image. You can retry or enter the details manually."
+      }, { status: 502 });
     }
     const payload = await response.json();
     const parsed = resultSchema.parse(JSON.parse(payload.choices?.[0]?.message?.content || ""));
