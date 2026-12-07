@@ -5,7 +5,7 @@ async function main() {
   const name = process.env.ORGANIZATION_NAME || "My Organization";
   const email = (process.env.ADMIN_EMAIL || "admin@example.com").toLowerCase();
   const password = process.env.ADMIN_PASSWORD;
-  if (!password || password.length < 12) throw new Error("Set ADMIN_PASSWORD to a password of at least 12 characters before seeding.");
+  if (!password || password.length < 8) throw new Error("Set ADMIN_PASSWORD to a password of at least 8 characters before seeding.");
   const org = await db.organization.upsert({ where: { id: "default-organization" }, update: { name }, create: { id: "default-organization", name } });
   await db.user.upsert({
     where: { email },
