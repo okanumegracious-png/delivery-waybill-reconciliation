@@ -4,9 +4,9 @@ import { getSession } from "@/lib/session";
 export async function POST(_:Request,{params}:{params:Promise<{id:string}>}) {
  const s=await getSession(); if(!s||!["ADMIN","PROCUREMENT"].includes(s.role)) return NextResponse.json({error:"Not permitted"},{status:403});
  const {id}=await params;
- const d=await db.delivery.findFirst({where:{id,organizationId:s.organizationId},include:{lines:true}});
+ const d=await db.delivery.findFirst({where:{id,organizationId:s.organizationId},include:{lines:true,supplier:true}});
  if(!d)return NextResponse.json({error:"Delivery not found"},{status:404});
- const exceptions=d.lines.some(l=>Math.abs(l.variancePhysicalWaybill)>0||l.condition!=="INTACT"||(l.expiryDate&&l.expiryDate<new Date()));
+ const exceptions=d.lines.some(l=>Math.abs(l.variancePhysicalWaybill)>((d.supplier.tolerancePercent/100)*l.qtyOrdered)||l.condition!=="INTACT"||(l.expiryDate&&l.expiryDate<new Date()));
  if(exceptions)return NextResponse.json({error:"Resolve or formally document all exceptions before closing this delivery."},{status:409});
  await db.delivery.update({where:{id},data:{status:"CLOSED"}});
  await db.auditLog.create({data:{organizationId:s.organizationId,userId:s.id,entity:"Delivery",entityId:id,action:"CLOSE"}});
