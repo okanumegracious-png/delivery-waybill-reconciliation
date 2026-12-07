@@ -14,3 +14,10 @@ export async function POST(req:NextRequest,{params}:{params:Promise<{id:string}>
  await db.deliveryLine.update({where:{id},data:{photoName:file.name,photoType:file.type,photoData:bytes}});
  return NextResponse.json({ok:true,photoName:file.name});
 }
+export async function GET(_:NextRequest,{params}:{params:Promise<{id:string}>}){
+ const s=await getSession();if(!s)return NextResponse.json({error:"Unauthorized"},{status:401});
+ const {id}=await params;
+ const line=await db.deliveryLine.findFirst({where:{id,delivery:{organizationId:s.organizationId}},select:{photoData:true,photoType:true}});
+ if(!line?.photoData)return NextResponse.json({error:"Photo not found"},{status:404});
+ return new NextResponse(Buffer.from(line.photoData),{headers:{"Content-Type":line.photoType||"application/octet-stream","Cache-Control":"private, no-store"}});
+}
