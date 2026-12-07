@@ -127,6 +127,8 @@ model Delivery {
   po PurchaseOrder @relation(fields: [poId], references: [id])
   driverName String
   storekeeperName String
+  driverSignature String?
+  storekeeperSignature String?
   status DeliveryStatus @default(OPEN)
   notes String?
   lines DeliveryLine[]
