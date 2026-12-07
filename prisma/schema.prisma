@@ -136,6 +136,7 @@ model Delivery {
   notes String?
   lines DeliveryLine[]
   claims Claim[]
+  waybillExtractions WaybillExtraction[]
   createdAt DateTime @default(now())
   @@unique([organizationId, waybillNumber])
 }
@@ -199,4 +200,15 @@ model AuditLog {
   newValue Json?
   createdAt DateTime @default(now())
   @@index([organizationId, createdAt])
+}
+
+model WaybillExtraction {
+  id String @id @default(cuid())
+  deliveryId String
+  delivery Delivery @relation(fields: [deliveryId], references: [id], onDelete: Cascade)
+  rawJson Json
+  provider String
+  confidenceAvg Float?
+  createdAt DateTime @default(now())
+  @@index([deliveryId, createdAt])
 }
