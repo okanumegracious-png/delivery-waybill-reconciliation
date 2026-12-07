@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/session";
-const schema = z.object({ date:z.string(), waybillNumber:z.string().min(1), supplierId:z.string(), poId:z.string(), driverName:z.string().min(1), storekeeperName:z.string().min(1), notes:z.string().optional(), lines:z.array(z.object({poLineId:z.string(),qtyWaybill:z.number().nonnegative(),qtyPhysical:z.number().nonnegative(),condition:z.enum(["INTACT","DAMAGED","EXPIRED"]),expiryDate:z.string().optional()})).min(1)});
+const schema = z.object({ date:z.string(), waybillNumber:z.string().min(1), supplierId:z.string(), poId:z.string(), driverName:z.string().min(1), storekeeperName:z.string().min(1), driverSignature:z.string().optional(), storekeeperSignature:z.string().optional(), notes:z.string().optional(), lines:z.array(z.object({poLineId:z.string(),qtyWaybill:z.number().nonnegative(),qtyPhysical:z.number().nonnegative(),condition:z.enum(["INTACT","DAMAGED","EXPIRED"]),expiryDate:z.string().optional()})).min(1)});
 export async function POST(req:NextRequest) {
  const s=await getSession(); if(!s) return NextResponse.json({error:"Unauthorized"},{status:401});
  try {
