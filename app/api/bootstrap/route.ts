@@ -8,7 +8,7 @@ export async function GET() {
     db.supplier.findMany({ where: { organizationId: session.organizationId, active: true }, orderBy: { name: "asc" } }),
     db.item.findMany({ where: { organizationId: session.organizationId }, orderBy: { description: "asc" } }),
     db.purchaseOrder.findMany({ where: { organizationId: session.organizationId }, include: { supplier: true, lines: { include: { item: true } } }, orderBy: { date: "desc" } }),
-    db.delivery.findMany({ where: { organizationId: session.organizationId }, include: { supplier: true, po: true, lines: { include: { item: true } }, claims: true }, orderBy: { date: "desc" } }),
+    db.delivery.findMany({ where: { organizationId: session.organizationId }, include: { supplier: true, po: true, lines: { select: { id:true, deliveryId:true, poLineId:true, itemId:true, qtyOrdered:true, qtyWaybill:true, qtyPhysical:true, uom:true, condition:true, expiryDate:true, varianceWaybillPo:true, variancePhysicalWaybill:true, varianceValue:true, photoName:true, item:true } }, claims: true }, orderBy: { date: "desc" } }),
     db.claim.findMany({ where: { organizationId: session.organizationId }, include: { supplier: true, delivery: true }, orderBy: { createdAt: "desc" } })
   ]);
   const exceptions = deliveries.filter(d => d.lines.some(l => Math.abs(l.variancePhysicalWaybill) > 0 || l.condition !== "INTACT" || (l.expiryDate && l.expiryDate < new Date())));
