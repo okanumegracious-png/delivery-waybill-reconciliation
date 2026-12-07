@@ -1,0 +1,23 @@
+import { NextResponse } from "next/server";
+import { db } from "@/lib/db";
+import { getSession } from "@/lib/session";
+export async function GET() {
+  const session = await getSession();
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const [suppliers, items, purchaseOrders, deliveries, claims] = await Promise.all([
+    db.supplier.findMany({ where: { organizationId: session.organizationId, active: true }, orderBy: { name: "asc" } }),
+    db.item.findMany({ where: { organizationId: session.organizationId }, orderBy: { description: "asc" } }),
+    db.purchaseOrder.findMany({ where: { organizationId: session.organizationId }, include: { supplier: true, lines: { include: { item: true } } }, orderBy: { date: "desc" } }),
+    db.delivery.findMany({ where: { organizationId: session.organizationId }, include: { supplier: true, po: true, lines: { include: { item: true } }, claims: true }, orderBy: { date: "desc" } }),
+    db.claim.findMany({ where: { organizationId: session.organizationId }, include: { supplier: true, delivery: true }, orderBy: { createdAt: "desc" } })
+  ]);
+  const exceptions = deliveries.filter(d => d.lines.some(l => Math.abs(l.variancePhysicalWaybill) > 0 || l.condition !== "INTACT" || (l.expiryDate && l.expiryDate < new Date())));
+  const recoveredValue = claims.filter(c => c.status === "RECOVERED").reduce((s,c) => s+c.amount,0);
+  const supplierStats = suppliers.map(s => {
+    const ds = deliveries.filter(d => d.supplierId === s.id);
+    const lines = ds.flatMap(d => d.lines);
+    const flagged = lines.filter(l => Math.abs(l.variancePhysicalWaybill) > 0 || l.condition !== "INTACT").length;
+    return { ...s, deliveryCount: ds.length, exceptionRate: lines.length ? Math.round(flagged/lines.length*100) : 0 };
+  });
+  return NextResponse.json({ suppliers, items, purchaseOrders, deliveries, claims, metrics: { openExceptions: exceptions.filter(d => d.status !== "CLOSED").length, recoveredValue, activeSuppliers: suppliers.length, openDeliveries: deliveries.filter(d => d.status === "OPEN").length }, supplierStats });
+}
