@@ -4,12 +4,13 @@ import { getSession } from "@/lib/session";
 export async function GET() {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  const [suppliers, items, purchaseOrders, deliveries, claims] = await Promise.all([
+  const [suppliers, items, purchaseOrders, deliveries, claims, users] = await Promise.all([
     db.supplier.findMany({ where: { organizationId: session.organizationId, active: true }, orderBy: { name: "asc" } }),
     db.item.findMany({ where: { organizationId: session.organizationId }, orderBy: { description: "asc" } }),
     db.purchaseOrder.findMany({ where: { organizationId: session.organizationId }, include: { supplier: true, lines: { include: { item: true } } }, orderBy: { date: "desc" } }),
     db.delivery.findMany({ where: { organizationId: session.organizationId }, select: { id:true, date:true, waybillNumber:true, supplierId:true, poId:true, driverName:true, storekeeperName:true, status:true, notes:true, createdAt:true, supplier:true, po:true, lines: { select: { id:true, deliveryId:true, poLineId:true, itemId:true, qtyOrdered:true, qtyWaybill:true, qtyPhysical:true, uom:true, condition:true, expiryDate:true, varianceWaybillPo:true, variancePhysicalWaybill:true, varianceValue:true, photoName:true, item:true } }, claims: true }, orderBy: { date: "desc" } }),
-    db.claim.findMany({ where: { organizationId: session.organizationId }, include: { supplier: true, delivery: true }, orderBy: { createdAt: "desc" } })
+    db.claim.findMany({ where: { organizationId: session.organizationId }, include: { supplier: true, delivery: true }, orderBy: { createdAt: "desc" } }),
+    db.user.findMany({ where: { organizationId: session.organizationId }, select: { id:true, name:true, email:true, role:true, active:true, createdAt:true }, orderBy: { createdAt:"asc" } })
   ]);
   const exceptions = deliveries.filter(d => d.lines.some(l => Math.abs(l.variancePhysicalWaybill) > 0 || l.condition !== "INTACT" || (l.expiryDate && l.expiryDate < new Date())));
   const recoveredValue = claims.filter(c => c.status === "RECOVERED").reduce((s,c) => s+c.amount,0);
@@ -19,5 +20,5 @@ export async function GET() {
     const flagged = lines.filter(l => Math.abs(l.variancePhysicalWaybill) > 0 || l.condition !== "INTACT").length;
     return { ...s, deliveryCount: ds.length, exceptionRate: lines.length ? Math.round(flagged/lines.length*100) : 0 };
   });
-  return NextResponse.json({ suppliers, items, purchaseOrders, deliveries, claims, metrics: { openExceptions: exceptions.filter(d => d.status !== "CLOSED").length, recoveredValue, activeSuppliers: suppliers.length, openDeliveries: deliveries.filter(d => d.status === "OPEN").length }, supplierStats });
+  return NextResponse.json({ suppliers, items, purchaseOrders, deliveries, claims, users, metrics: { openExceptions: exceptions.filter(d => d.status !== "CLOSED").length, recoveredValue, activeSuppliers: suppliers.length, openDeliveries: deliveries.filter(d => d.status === "OPEN").length }, supplierStats });
 }
