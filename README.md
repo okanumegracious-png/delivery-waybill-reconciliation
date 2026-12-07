@@ -32,4 +32,4 @@ The Render web service runs `npx prisma db push && npm run db:seed && npm start`
 - Shortage value = (ordered quantity minus physical quantity) multiplied by PO unit price.
 - Exception = physical/waybill variance beyond supplier tolerance, non-intact condition, or expired goods.
 
-The initial release is deterministic and does not use AI. Photo evidence, captured signatures, UOM conversion management, claims workflow and PDF claim packs are not yet complete and must not be treated as available until implemented and tested.
+The initial release is deterministic and does not use AI. Photo evidence and touch-captured driver/storekeeper signatures are supported and stored in PostgreSQL. UOM conversion management, claim status management and PDF claim packs are not yet complete.
