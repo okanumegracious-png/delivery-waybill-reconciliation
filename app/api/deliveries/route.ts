@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/session";
+import { calculateReconciliation } from "@/lib/reconciliation";
 const schema = z.object({ date:z.string(), waybillNumber:z.string().min(1), supplierId:z.string(), poId:z.string(), driverName:z.string().min(1), storekeeperName:z.string().min(1), driverSignature:z.string().optional(), storekeeperSignature:z.string().optional(), notes:z.string().optional(), lines:z.array(z.object({poLineId:z.string(),qtyWaybill:z.number().nonnegative(),qtyPhysical:z.number().nonnegative(),condition:z.enum(["INTACT","DAMAGED","EXPIRED"]),expiryDate:z.string().optional()})).min(1)});
 export async function POST(req:NextRequest) {
  const s=await getSession(); if(!s) return NextResponse.json({error:"Unauthorized"},{status:401});
@@ -16,11 +17,8 @@ export async function POST(req:NextRequest) {
    let claimAmount=0; let hasException=false;
    for(const line of b.lines){
     const p=po.lines.find(x=>x.id===line.poLineId)!;
-    const varianceWaybillPo=line.qtyWaybill-p.qtyOrdered;
-    const variancePhysicalWaybill=line.qtyPhysical-line.qtyWaybill;
-    const varianceValue=(p.qtyOrdered-line.qtyPhysical)*p.unitPrice;
-    const expired=!!line.expiryDate&&new Date(line.expiryDate)<new Date();
-    const flag=Math.abs(variancePhysicalWaybill)>((supplier?.tolerancePercent||0)/100*p.qtyOrdered)||line.condition!=="INTACT"||expired;
+    const result=calculateReconciliation({qtyOrdered:p.qtyOrdered,qtyWaybill:line.qtyWaybill,qtyPhysical:line.qtyPhysical,unitPrice:p.unitPrice,tolerancePercent:supplier?.tolerancePercent||0,condition:line.condition,expiryDate:line.expiryDate?new Date(line.expiryDate):null});
+    const {varianceWaybillPo,variancePhysicalWaybill,varianceValue,exception:flag}=result;
     if(flag){hasException=true;claimAmount+=Math.max(0,varianceValue);}
     await tx.deliveryLine.create({data:{deliveryId:d.id,poLineId:p.id,itemId:p.itemId,qtyOrdered:p.qtyOrdered,qtyWaybill:line.qtyWaybill,qtyPhysical:line.qtyPhysical,uom:p.uom,condition:line.condition,expiryDate:line.expiryDate?new Date(line.expiryDate):null,varianceWaybillPo,variancePhysicalWaybill,varianceValue}});
    }
