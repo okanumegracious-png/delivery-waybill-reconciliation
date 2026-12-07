@@ -129,6 +129,9 @@ model Delivery {
   storekeeperName String
   driverSignature String?
   storekeeperSignature String?
+  waybillPhotoName String?
+  waybillPhotoType String?
+  waybillPhotoData Bytes?
   status DeliveryStatus @default(OPEN)
   notes String?
   lines DeliveryLine[]
