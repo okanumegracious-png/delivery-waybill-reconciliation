@@ -1,0 +1,179 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role { ADMIN PROCUREMENT STOREKEEPER }
+enum DeliveryStatus { OPEN CLAIM CLOSED }
+enum ItemCondition { INTACT DAMAGED EXPIRED }
+enum ClaimStatus { OPEN SUBMITTED ACCEPTED REJECTED RECOVERED }
+
+model Organization {
+  id String @id @default(cuid())
+  name String
+  createdAt DateTime @default(now())
+  users User[]
+  suppliers Supplier[]
+  items Item[]
+  purchaseOrders PurchaseOrder[]
+  deliveries Delivery[]
+  claims Claim[]
+  auditLogs AuditLog[]
+  conversions UomConversion[]
+}
+
+model User {
+  id String @id @default(cuid())
+  organizationId String
+  organization Organization @relation(fields: [organizationId], references: [id])
+  name String
+  email String @unique
+  passwordHash String
+  role Role @default(STOREKEEPER)
+  active Boolean @default(true)
+  createdAt DateTime @default(now())
+  auditLogs AuditLog[]
+}
+
+model Supplier {
+  id String @id @default(cuid())
+  organizationId String
+  organization Organization @relation(fields: [organizationId], references: [id])
+  name String
+  contactName String?
+  email String?
+  phone String?
+  tolerancePercent Float @default(0)
+  active Boolean @default(true)
+  purchaseOrders PurchaseOrder[]
+  deliveries Delivery[]
+  claims Claim[]
+  createdAt DateTime @default(now())
+  @@unique([organizationId, name])
+}
+
+model Item {
+  id String @id @default(cuid())
+  organizationId String
+  organization Organization @relation(fields: [organizationId], references: [id])
+  description String
+  baseUom String @default("ea")
+  category String?
+  highValue Boolean @default(false)
+  poLines PurchaseOrderLine[]
+  deliveryLines DeliveryLine[]
+  @@unique([organizationId, description])
+}
+
+model PurchaseOrder {
+  id String @id @default(cuid())
+  organizationId String
+  organization Organization @relation(fields: [organizationId], references: [id])
+  poNumber String
+  supplierId String
+  supplier Supplier @relation(fields: [supplierId], references: [id])
+  date DateTime @default(now())
+  status String @default("OPEN")
+  notes String?
+  lines PurchaseOrderLine[]
+  deliveries Delivery[]
+  createdAt DateTime @default(now())
+  @@unique([organizationId, poNumber])
+}
+
+model PurchaseOrderLine {
+  id String @id @default(cuid())
+  poId String
+  po PurchaseOrder @relation(fields: [poId], references: [id], onDelete: Cascade)
+  itemId String
+  item Item @relation(fields: [itemId], references: [id])
+  qtyOrdered Float
+  uom String
+  unitPrice Float
+  deliveryLines DeliveryLine[]
+}
+
+model Delivery {
+  id String @id @default(cuid())
+  organizationId String
+  organization Organization @relation(fields: [organizationId], references: [id])
+  date DateTime @default(now())
+  waybillNumber String
+  supplierId String
+  supplier Supplier @relation(fields: [supplierId], references: [id])
+  poId String
+  po PurchaseOrder @relation(fields: [poId], references: [id])
+  driverName String
+  storekeeperName String
+  status DeliveryStatus @default(OPEN)
+  notes String?
+  lines DeliveryLine[]
+  claims Claim[]
+  createdAt DateTime @default(now())
+  @@unique([organizationId, waybillNumber])
+}
+
+model DeliveryLine {
+  id String @id @default(cuid())
+  deliveryId String
+  delivery Delivery @relation(fields: [deliveryId], references: [id], onDelete: Cascade)
+  poLineId String?
+  poLine PurchaseOrderLine? @relation(fields: [poLineId], references: [id])
+  itemId String
+  item Item @relation(fields: [itemId], references: [id])
+  qtyOrdered Float
+  qtyWaybill Float
+  qtyPhysical Float
+  uom String
+  condition ItemCondition @default(INTACT)
+  expiryDate DateTime?
+  varianceWaybillPo Float
+  variancePhysicalWaybill Float
+  varianceValue Float
+  photoName String?
+  photoType String?
+  photoData Bytes?
+}
+
+model Claim {
+  id String @id @default(cuid())
+  organizationId String
+  organization Organization @relation(fields: [organizationId], references: [id])
+  deliveryId String
+  delivery Delivery @relation(fields: [deliveryId], references: [id])
+  supplierId String
+  supplier Supplier @relation(fields: [supplierId], references: [id])
+  amount Float
+  status ClaimStatus @default(OPEN)
+  debitNoteUrl String?
+  createdAt DateTime @default(now())
+}
+
+model UomConversion {
+  id String @id @default(cuid())
+  organizationId String
+  organization Organization @relation(fields: [organizationId], references: [id])
+  fromUom String
+  toUom String
+  factor Float
+  @@unique([organizationId, fromUom, toUom])
+}
+
+model AuditLog {
+  id String @id @default(cuid())
+  organizationId String
+  organization Organization @relation(fields: [organizationId], references: [id])
+  userId String?
+  user User? @relation(fields: [userId], references: [id])
+  entity String
+  entityId String
+  action String
+  oldValue Json?
+  newValue Json?
+  createdAt DateTime @default(now())
+  @@index([organizationId, createdAt])
+}
