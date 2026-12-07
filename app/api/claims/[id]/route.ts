@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/session";
+import { apiError } from "@/lib/api-errors";
 
 const schema = z.object({ status: z.enum(["OPEN", "SUBMITTED", "ACCEPTED", "REJECTED", "RECOVERED"]) });
 const transitions: Record<string, string[]> = {
@@ -26,7 +27,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     if (!transitions[claim.status]?.includes(status)) {
       return NextResponse.json({ error: `Claim cannot move from ${claim.status} to ${status}.` }, { status: 409 });
     }
-    const updated = await db.$transaction(async (tx) => {
+    const updated = await db.$transaction(async tx => {
       const result = await tx.claim.update({ where: { id }, data: { status } });
       await tx.auditLog.create({
         data: {
@@ -43,6 +44,6 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     });
     return NextResponse.json(updated);
   } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : "Could not update claim." }, { status: 400 });
+    return apiError(error, "Could not update this claim. Refresh and try again.", "PATCH /api/claims/[id]");
   }
 }
