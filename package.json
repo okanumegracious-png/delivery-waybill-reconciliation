@@ -8,6 +8,7 @@
     "start": "next start",
     "db:push": "prisma db push",
     "db:seed": "tsx prisma/seed.ts",
+    "test": "tsx --test tests/*.test.ts",
     "lint": "next lint"
   },
   "dependencies": {
