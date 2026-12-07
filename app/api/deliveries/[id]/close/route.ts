@@ -6,6 +6,7 @@ export async function POST(_:Request,{params}:{params:Promise<{id:string}>}) {
  const {id}=await params;
  const d=await db.delivery.findFirst({where:{id,organizationId:s.organizationId},include:{lines:true,supplier:true}});
  if(!d)return NextResponse.json({error:"Delivery not found"},{status:404});
+ if(!d.waybillPhotoData)return NextResponse.json({error:"Attach the supplier waybill photo before closing this delivery."},{status:409});
  const exceptions=d.lines.some(l=>Math.abs(l.variancePhysicalWaybill)>((d.supplier.tolerancePercent/100)*l.qtyOrdered)||l.condition!=="INTACT"||(l.expiryDate&&l.expiryDate<new Date()));
  if(exceptions)return NextResponse.json({error:"Resolve or formally document all exceptions before closing this delivery."},{status:409});
  await db.delivery.update({where:{id},data:{status:"CLOSED"}});
