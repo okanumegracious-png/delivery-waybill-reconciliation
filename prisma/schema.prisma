@@ -7,10 +7,28 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-enum Role { ADMIN PROCUREMENT STOREKEEPER }
-enum DeliveryStatus { OPEN CLAIM CLOSED }
-enum ItemCondition { INTACT DAMAGED EXPIRED }
-enum ClaimStatus { OPEN SUBMITTED ACCEPTED REJECTED RECOVERED }
+enum Role {
+  ADMIN
+  PROCUREMENT
+  STOREKEEPER
+}
+enum DeliveryStatus {
+  OPEN
+  CLAIM
+  CLOSED
+}
+enum ItemCondition {
+  INTACT
+  DAMAGED
+  EXPIRED
+}
+enum ClaimStatus {
+  OPEN
+  SUBMITTED
+  ACCEPTED
+  REJECTED
+  RECOVERED
+}
 
 model Organization {
   id String @id @default(cuid())
