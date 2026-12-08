@@ -39,17 +39,20 @@ export async function PATCH(req: NextRequest) {
   if (duplicate) return NextResponse.json({ error: "That email address is already in use." }, { status: 409 });
 
   try {
-    const updated = await db.user.update({
-      where: { id: current.id },
-      data: {
-        name: body.name,
-        email,
-        ...(body.newPassword ? { passwordHash: await bcrypt.hash(body.newPassword, 12) } : {}),
-      },
-      select: { id: true, name: true, email: true, role: true, createdAt: true },
+    const updated = await db.$transaction(async tx => {
+      const user = await tx.user.update({
+        where: { id: current.id },
+        data: {
+          name: body.name,
+          email,
+          ...(body.newPassword ? { passwordHash: await bcrypt.hash(body.newPassword, 12) } : {}),
+        },
+        select: { id: true, name: true, email: true, role: true, createdAt: true },
+      });
+      await tx.auditLog.create({ data: { organizationId: session.organizationId, userId: session.id, entity: "User", entityId: session.id, action: "PROFILE_UPDATE", newValue: { email: user.email, passwordChanged: !!body.newPassword } } });
+      return user;
     });
     await createSession({ id: updated.id, email: updated.email, name: updated.name, role: updated.role, organizationId: session.organizationId });
-    await db.auditLog.create({ data: { organizationId: session.organizationId, userId: session.id, entity: "User", entityId: session.id, action: "PROFILE_UPDATE", newValue: { email: updated.email, passwordChanged: !!body.newPassword } } });
     return NextResponse.json(updated, { headers: { "Cache-Control": "private, no-store" } });
   } catch {
     console.error("[api] PATCH /api/profile update failed");
