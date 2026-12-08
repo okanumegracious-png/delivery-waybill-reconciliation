@@ -16,3 +16,13 @@ test("login throttles repeated failures for an email and IP", () => {
   clearLoginFailures(ip, email);
   assert.equal(loginIsRateLimited(ip, email), 0);
 });
+
+import { checkSignupRateLimit } from "../lib/signup-rate-limit";
+
+test("signup rate limit allows five attempts then blocks until the window expires", () => {
+  const ip = "signup-rate-limit-test-ip";
+  const start = 1_800_000_000_000;
+  for (let i = 0; i < 5; i++) assert.equal(checkSignupRateLimit(ip, start + i), 0);
+  assert.ok(checkSignupRateLimit(ip, start + 6) > 0);
+  assert.equal(checkSignupRateLimit(ip, start + 15 * 60 * 1000 + 1), 0);
+});
