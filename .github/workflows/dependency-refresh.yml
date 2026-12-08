@@ -1,0 +1,58 @@
+name: Generate lockfile and remediate dependencies
+on:
+  push:
+    branches: [chore/dependency-and-isolation-hardening]
+    paths:
+      - "package.json"
+      - ".github/workflows/dependency-refresh.yml"
+permissions:
+  contents: write
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: chore/dependency-and-isolation-hardening
+          token: ${'{'}{ secrets.GITHUB_TOKEN } ${'}'}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Resolve dependencies and create lockfile
+        run: npm install --package-lock-only
+      - name: Apply compatible security updates
+        run: npm audit fix || true
+      - name: Verify clean locked install
+        run: npm ci
+      - name: Capture dependency audit
+        run: |
+          npm audit --json > npm-audit.json || true
+          node -e "const a=require('./npm-audit.json'); console.log(JSON.stringify(a.metadata?.vulnerabilities ?? {}, null, 2));"
+      - name: Unit tests
+        run: npm test
+      - name: TypeScript
+        run: npx tsc --noEmit
+      - name: Production build
+        env:
+          DATABASE_URL: postgresql://test:test@localhost:5432/test
+          SESSION_SECRET: ci-only-session-secret-value-12345678901234567890
+        run: npm run build
+      - name: Commit lockfile and safe package updates
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json package-lock.json
+          if git diff --cached --quiet; then
+            echo "No dependency file changes to commit."
+          else
+            git commit -m "chore: lock dependencies and apply security updates"
+            git push origin chore/dependency-and-isolation-hardening
+          fi
+      - name: Upload dependency audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: npm-dependency-audit
+          path: npm-audit.json
+          if-no-files-found: ignore
+          retention-days: 14
