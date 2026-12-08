@@ -4,24 +4,79 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+permissions:
+  contents: read
 jobs:
   verify:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: waybill_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d waybill_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/waybill_test?schema=public
+      SESSION_SECRET: ci-only-session-secret-value-12345678901234567890
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: npm install
-      - run: npx prisma validate
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Capture dependency audit
+        run: |
+          npm audit --json > npm-audit.json || true
+          node -e "const a=require('./npm-audit.json'); console.log(JSON.stringify(a.metadata?.vulnerabilities ?? {}, null, 2));"
+      - name: Enforce dependency security
+        run: npm audit --audit-level=moderate
+      - name: Validate Prisma schema
+        run: npx prisma validate
+      - name: Generate Prisma client
+        run: npx prisma generate
+      - name: Unit tests
+        run: npm test
+      - name: TypeScript
+        run: npx tsc --noEmit
+      - name: Prepare isolated test database
+        run: npx prisma db push
+      - name: Production build
+        run: npm run build
+      - name: Start application for integration tests
+        run: |
+          npm run start -- --hostname 127.0.0.1 > /tmp/waybill-next.log 2>&1 &
+          echo $! > /tmp/waybill-next.pid
+          for attempt in $(seq 1 40); do
+            if curl --fail --silent http://127.0.0.1:3000/api/health > /dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/waybill-next.log
+          exit 1
+      - name: Account isolation and operational workflow tests
+        run: npm run test:integration
         env:
-          DATABASE_URL: postgresql://test:test@localhost:5432/test
-      - run: npx prisma generate
-      - run: npm test
-      - run: npx tsc --noEmit
-        env:
-          DATABASE_URL: postgresql://test:test@localhost:5432/test
-      - run: npm run build
-        env:
-          DATABASE_URL: postgresql://test:test@localhost:5432/test
-          SESSION_SECRET: ci-only-session-secret-value-123456789
+          BASE_URL: http://127.0.0.1:3000
+      - name: Stop application
+        if: always()
+        run: |
+          if [ -f /tmp/waybill-next.pid ]; then kill "$(cat /tmp/waybill-next.pid)" || true; fi
+      - name: Upload dependency audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: npm-dependency-audit
+          path: npm-audit.json
+          if-no-files-found: ignore
+          retention-days: 14

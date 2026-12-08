@@ -59,14 +59,6 @@ export async function POST(_: NextRequest, { params }: { params: Promise<{ id: s
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const apiKey = process.env.OPENAI_API_KEY;
-  if (!apiKey) {
-    return NextResponse.json(
-      { error: "Waybill OCR is not configured yet. Add OPENAI_API_KEY to the server environment." },
-      { status: 503 }
-    );
-  }
-
   const { id } = await params;
   const delivery = await db.delivery.findFirst({
     where: { id, organizationId: session.organizationId },
@@ -76,6 +68,14 @@ export async function POST(_: NextRequest, { params }: { params: Promise<{ id: s
   const contentType = safeStoredImageType(delivery.waybillPhotoType);
   if (!delivery.waybillPhotoData || !contentType) {
     return NextResponse.json({ error: "Attach a PNG, JPEG, or WebP waybill image before running OCR." }, { status: 400 });
+  }
+
+  const apiKey = process.env.OPENAI_API_KEY;
+  if (!apiKey) {
+    return NextResponse.json(
+      { error: "Waybill OCR is not configured yet. Add OPENAI_API_KEY to the server environment." },
+      { status: 503 }
+    );
   }
 
   try {
