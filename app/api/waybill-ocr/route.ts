@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getSession } from "@/lib/session";
+import { readSafeRasterImage } from "@/lib/image-validation";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -49,17 +50,20 @@ const format = {
 export async function POST(req: NextRequest) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (!process.env.OPENAI_API_KEY) return NextResponse.json({ error: "Cloud OCR is not configured. Add OPENAI_API_KEY to the Render service environment." }, { status: 503 });
-  const form = await req.formData();
-  const photo = form.get("photo");
-  if (!(photo instanceof File) || !photo.type.startsWith("image/") || photo.size > 5 * 1024 * 1024) {
-    return NextResponse.json({ error: "Choose a waybill image up to 5 MB." }, { status: 400 });
-  }
+  const apiKey = process.env.OPENAI_API_KEY;
+  if (!apiKey) return NextResponse.json({ error: "Cloud OCR is not configured. Add OPENAI_API_KEY to the Render service environment." }, { status: 503 });
+
   try {
-    const data = Buffer.from(await photo.arrayBuffer()).toString("base64");
+    const form = await req.formData();
+    const photo = form.get("photo");
+    if (!(photo instanceof File)) {
+      return NextResponse.json({ error: "Choose a waybill image up to 5 MB." }, { status: 400 });
+    }
+    const image = await readSafeRasterImage(photo);
+    const data = image.bytes.toString("base64");
     const response = await fetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
-      headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY}`, "Content-Type": "application/json" },
+      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
       signal: AbortSignal.timeout(50000),
       body: JSON.stringify({
         model: "gpt-4o-mini", temperature: 0, max_tokens: 3000, response_format: format,
@@ -67,7 +71,7 @@ export async function POST(req: NextRequest) {
           { role: "system", content: "Transcribe only visibly printed waybill information. Never infer missing values. Use null for unreadable values. Preserve one item per printed line. Confidence must be 0 to 1." },
           { role: "user", content: [
             { type: "text", text: "Extract waybill number, supplier, delivery date and each item line with description, quantity, unit, unit price and confidence." },
-            { type: "image_url", image_url: { url: `data:${photo.type};base64,${data}`, detail: "high" } }
+            { type: "image_url", image_url: { url: `data:${image.contentType};base64,${data}`, detail: "high" } }
           ]}
         ]
       })
@@ -79,13 +83,8 @@ export async function POST(req: NextRequest) {
         const parsed = JSON.parse(providerBody);
         providerError = parsed?.error || {};
       } catch {
-        // Keep the provider response out of the user-facing message.
+        // Do not expose provider response bodies to users or logs.
       }
-      console.error("Waybill OCR provider error", response.status, {
-        type: providerError.type,
-        code: providerError.code,
-        message: providerError.message?.slice(0, 300)
-      });
 
       if (
         response.status === 429 &&
@@ -106,6 +105,7 @@ export async function POST(req: NextRequest) {
         }, { status: 503 });
       }
 
+      console.error("[api] POST /api/waybill-ocr provider request failed", { status: response.status, code: providerError.code });
       return NextResponse.json({
         code: "OCR_PROVIDER_ERROR",
         error: "The waybill reader could not process this image. You can retry or enter the details manually."
@@ -115,7 +115,10 @@ export async function POST(req: NextRequest) {
     const parsed = resultSchema.parse(JSON.parse(payload.choices?.[0]?.message?.content || ""));
     return NextResponse.json({ ...parsed, confidence_avg: parsed.lines.length ? parsed.lines.reduce((n, x) => n + x.confidence, 0) / parsed.lines.length : null });
   } catch (error) {
-    console.error("Waybill OCR error", error);
+    if (error instanceof Error && /image|file|SVG|PNG|JPEG|WebP|5 MB|contents do not match/i.test(error.message)) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
+    console.error("[api] POST /api/waybill-ocr failed", { name: error instanceof Error ? error.name : "UnknownError" });
     return NextResponse.json({ error: "OCR failed. Please retry or enter the details manually." }, { status: 502 });
   }
 }
