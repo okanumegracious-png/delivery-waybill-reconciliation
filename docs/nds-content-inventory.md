@@ -82,3 +82,19 @@ Source: existing production application and the repository's current `app/page.t
 - Delivery PDF report remains a separate authenticated route at `/reports/delivery/[id]`.
 - Existing CSV export remains available.
 - No procurement records, formulas, statuses, form fields, or workflows are intentionally removed by this redesign.
+
+## Content-to-component mapping
+
+| Existing content or interaction | NDS component or pattern |
+| --- | --- |
+| Sign-in submit action | `Button` with the primary variant |
+| Sign-in error feedback | `Alert` with error status |
+| Workspace identity and navigation | Existing semantic header and workspace navigation retained because navigation is stateful within the dashboard |
+| Sign-out and export actions | NDS-token styled action controls; retained as actions rather than links |
+| KPI cards and operational panels | NDS token-based surface and spacing patterns |
+| Delivery, PO, supplier, claims, item and team tables | Native data tables retained for their domain-specific columns; horizontally scrollable on small screens |
+| Delivery and purchase-order forms | Existing controlled form fields retained to preserve validation, upload, signature and save behaviour |
+| Sign-in and workspace page footer | NDS `Footer` component |
+| Modal forms | Existing workflow modal pattern, restyled with NDS surface, spacing and radius tokens |
+
+Custom dashboard composition remains necessary for the stateful workspace navigation, procurement-specific data tables, OCR review controls, evidence capture and signature pad. These are composed using NDS tokens rather than by overriding `nds-*` component classes.
