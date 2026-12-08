@@ -27,7 +27,7 @@
     "prisma": "^6.19.0",
     "tsx": "^4.20.6",
     "typescript": "^5.9.3",
-    "@nigerian-design-system/react": "^1.2.0",
-    "@nigerian-design-system/styles": "^1.2.0"
+    "@nigerian-design-system/react": "^1.0.0",
+    "@nigerian-design-system/styles": "^1.0.0"
   }
 }
