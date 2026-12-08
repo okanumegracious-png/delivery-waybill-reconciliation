@@ -157,4 +157,18 @@ test("registration, purchasing, delivery, claims and evidence stay inside each a
 
   const foreignExtraction = await api(b, `/api/deliveries/${delivery.id}/extract-waybill`, { method: "POST" });
   assert.equal(foreignExtraction.status, 404, "another account cannot invoke OCR against private evidence");
+
+  const foreignCopilotReview = await api(b, "/api/copilot", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ deliveryId: delivery.id, mode: "review" }),
+  });
+  assert.equal(foreignCopilotReview.status, 404, "another account cannot ask the Copilot to inspect private delivery data");
+
+  const anonymousCopilotReview = await fetch(`${baseUrl}/api/copilot`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ deliveryId: delivery.id, mode: "review" }),
+  });
+  assert.equal(anonymousCopilotReview.status, 401, "Copilot requires an authenticated workspace session");
 });
