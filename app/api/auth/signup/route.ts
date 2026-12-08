@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { createSession } from "@/lib/session";
+import { checkSignupRateLimit } from "@/lib/signup-rate-limit";
 
 const schema = z.object({
   name: z.string().trim().min(2).max(160),
@@ -10,14 +11,11 @@ const schema = z.object({
   password: z.string().min(12).max(256),
 });
 
-const attempts = new Map<string, { count: number; resetAt: number }>();
-
 export async function POST(req: NextRequest) {
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "unknown";
-  const now = Date.now();
-  const bucket = attempts.get(ip);
-  if (bucket && bucket.resetAt > now && bucket.count >= 5) {
-    return NextResponse.json({ error: "Too many account creation attempts. Please try again later." }, { status: 429, headers: { "Retry-After": String(Math.ceil((bucket.resetAt-now)/1000)), "Cache-Control": "no-store" } });
+  const retryAfter = checkSignupRateLimit(ip);
+  if (retryAfter > 0) {
+    return NextResponse.json({ error: "Too many account creation attempts. Please try again later." }, { status: 429, headers: { "Retry-After": String(retryAfter), "Cache-Control": "no-store" } });
   }
   let body: z.infer<typeof schema>;
   try { body = schema.parse(await req.json()); }
@@ -39,9 +37,10 @@ export async function POST(req: NextRequest) {
     const account = user.users[0];
     await createSession({ id: account.id, email: account.email, name: account.name, role: account.role, organizationId: user.id });
     return NextResponse.json({ ok: true, name: account.name, role: account.role }, { status: 201, headers: { "Cache-Control": "no-store" } });
-  } catch {
-    const current = attempts.get(ip);
-    attempts.set(ip, { count: (current?.resetAt && current.resetAt > now ? current.count : 0) + 1, resetAt: now + 15 * 60 * 1000 });
+  } catch (error) {
+    if (error && typeof error === "object" && "code" in error && error.code === "P2002") {
+      return NextResponse.json({ error: "An account with this email already exists. Sign in instead." }, { status: 409 });
+    }
     console.error("[api] POST /api/auth/signup account creation failed");
     return NextResponse.json({ error: "Could not create your account right now. Please try again." }, { status: 503 });
   }
