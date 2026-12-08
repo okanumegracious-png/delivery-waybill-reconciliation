@@ -30,5 +30,5 @@ export async function GET() {
     const flagged = lines.filter(l => lineIsException(l, s.id)).length;
     return { ...s, deliveryCount: ds.length, exceptionRate: lines.length ? Math.round(flagged/lines.length*100) : 0 };
   });
-  return NextResponse.json({ suppliers, items, purchaseOrders, deliveries, claims, users, metrics: { openExceptions: exceptions.filter(d => d.status !== "CLOSED").length, recoveredValue, activeSuppliers: suppliers.length, openDeliveries: deliveries.filter(d => d.status === "OPEN").length }, supplierStats });
+  return NextResponse.json({ currentUser: { id: session.id, name: session.name, email: session.email, role: session.role }, suppliers, items, purchaseOrders, deliveries, claims, users, metrics: { openExceptions: exceptions.filter(d => d.status !== "CLOSED").length, recoveredValue, activeSuppliers: suppliers.length, openDeliveries: deliveries.filter(d => d.status === "OPEN").length }, supplierStats });
 }
