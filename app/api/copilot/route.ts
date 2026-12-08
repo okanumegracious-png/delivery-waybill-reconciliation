@@ -238,6 +238,19 @@ export async function POST(req: NextRequest) {
     if (typeof raw !== "string") return NextResponse.json({ error: "The Copilot returned an empty review. Please retry." }, { status: 502 });
     const result = resultSchema.parse(JSON.parse(raw));
 
+    const extractionRecord = delivery.waybillPhotoData && waybillType
+      ? await db.waybillExtraction.create({
+          data: {
+            deliveryId: delivery.id,
+            rawJson: result.document_extraction,
+            provider: "openai:gpt-4o-mini:copilot",
+            confidenceAvg: result.document_extraction.lines.length
+              ? result.document_extraction.lines.reduce((sum, line) => sum + line.confidence, 0) / result.document_extraction.lines.length
+              : null
+          }
+        })
+      : null;
+
     await db.auditLog.create({
       data: {
         organizationId: session.organizationId,
@@ -245,11 +258,22 @@ export async function POST(req: NextRequest) {
         entity: "Delivery",
         entityId: delivery.id,
         action: "AI_COPILOT_REVIEW",
-        newValue: { mode: input.mode, discrepancyCount: result.discrepancy_explanations.length, evidenceGapCount: result.evidence_gaps.length, imageCount: imageParts.length }
+        newValue: {
+          mode: input.mode,
+          discrepancyCount: result.discrepancy_explanations.length,
+          evidenceGapCount: result.evidence_gaps.length,
+          imageCount: imageParts.length,
+          extractionRecordId: extractionRecord?.id ?? null
+        }
       }
     });
 
-    return NextResponse.json({ ...result, reviewedAt: new Date().toISOString(), imageCount: imageParts.length });
+    return NextResponse.json({
+      ...result,
+      reviewedAt: new Date().toISOString(),
+      imageCount: imageParts.length,
+      extractionRecordId: extractionRecord?.id ?? null
+    });
   } catch (error) {
     console.error("[api] POST /api/copilot failed", { name: error instanceof Error ? error.name : "UnknownError" });
     return NextResponse.json({ error: "Copilot review failed. Check the evidence and try again." }, { status: 502 });
