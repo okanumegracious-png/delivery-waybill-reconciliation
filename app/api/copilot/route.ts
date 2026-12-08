@@ -200,7 +200,7 @@ export async function POST(req: NextRequest) {
   ].join(" ");
 
   try {
-    const userContent: Array<Record<string, unknown>> = [
+    const userContent: any[] = [
       { type: "text", text: `Review this delivery. Mode: ${input.mode}. Structured facts: ${JSON.stringify(facts)}. Explain every material discrepancy, inspect attached waybill and evidence photos, identify evidence gaps, recommend next steps, draft a claim if justified, and extract visible waybill fields. If no image is attached, state that extraction cannot be verified from an image.` },
       ...imageParts
     ];
