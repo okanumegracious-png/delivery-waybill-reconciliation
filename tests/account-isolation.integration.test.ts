@@ -24,7 +24,7 @@ async function api(account: Account, path: string, init: RequestInit = {}) {
   return fetch(`${baseUrl}${path}`, { ...init, headers });
 }
 
-async function json(response: Response) {
+async function expectStatus(response: Response, expected: number) {\n  if (response.status !== expected) {\n    assert.fail(`Expected HTTP ${expected}, received ${response.status}: ${await response.text()}`);\n  }\n}\n\nasync function json(response: Response) {
   return response.json() as Promise<Record<string, any>>;
 }
 
@@ -51,7 +51,7 @@ test("registration, purchasing, delivery, claims and evidence stay inside each a
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ name: `Alpha Supplier ${suffix}`, tolerancePercent: 0 }),
   });
-  assert.equal(supplierAResponse.status, 201, await supplierAResponse.text());
+  await expectStatus(supplierAResponse, 201);
   const supplierA = await json(supplierAResponse);
 
   const supplierBResponse = await api(b, "/api/suppliers", {
@@ -59,7 +59,7 @@ test("registration, purchasing, delivery, claims and evidence stay inside each a
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ name: `Beta Supplier ${suffix}`, tolerancePercent: 0 }),
   });
-  assert.equal(supplierBResponse.status, 201, await supplierBResponse.text());
+  await expectStatus(supplierBResponse, 201);
   const supplierB = await json(supplierBResponse);
 
   const poAResponse = await api(a, "/api/purchase-orders", {
@@ -70,7 +70,7 @@ test("registration, purchasing, delivery, claims and evidence stay inside each a
       lines: [{ description: `Alpha test material ${suffix}`, qtyOrdered: 10, uom: "ea", unitPrice: 100 }],
     }),
   });
-  assert.equal(poAResponse.status, 201, await poAResponse.text());
+  await expectStatus(poAResponse, 201);
   const poA = await json(poAResponse);
   const poLineA = poA.lines[0];
   assert.ok(poLineA?.id);
@@ -83,7 +83,7 @@ test("registration, purchasing, delivery, claims and evidence stay inside each a
       lines: [{ description: `Beta test material ${suffix}`, qtyOrdered: 4, uom: "ea", unitPrice: 25 }],
     }),
   });
-  assert.equal(poBResponse.status, 201, await poBResponse.text());
+  await expectStatus(poBResponse, 201);
 
   const deliveryResponse = await api(a, "/api/deliveries", {
     method: "POST",
@@ -94,7 +94,7 @@ test("registration, purchasing, delivery, claims and evidence stay inside each a
       lines: [{ poLineId: poLineA.id, qtyWaybill: 10, qtyPhysical: 7, condition: "INTACT" }],
     }),
   });
-  assert.equal(deliveryResponse.status, 201, await deliveryResponse.text());
+  await expectStatus(deliveryResponse, 201);
   const delivery = await json(deliveryResponse);
   const deliveryLine = delivery.lines[0];
   assert.ok(deliveryLine?.id);
@@ -135,7 +135,7 @@ test("registration, purchasing, delivery, claims and evidence stay inside each a
   assert.equal(foreignClaimUpdate.status, 404, "another account cannot update this claim");
 
   const waybillUpload = await uploadPhoto(a, `/api/deliveries/${delivery.id}/waybill-photo`);
-  assert.equal(waybillUpload.status, 200, await waybillUpload.text());
+  await expectStatus(waybillUpload, 200);
   const waybillOwnerRead = await api(a, `/api/deliveries/${delivery.id}/waybill-photo`);
   assert.equal(waybillOwnerRead.status, 200);
   assert.equal(waybillOwnerRead.headers.get("content-type"), "image/png");
@@ -143,7 +143,7 @@ test("registration, purchasing, delivery, claims and evidence stay inside each a
   assert.equal(waybillForeignRead.status, 404);
 
   const linePhotoUpload = await uploadPhoto(a, `/api/delivery-lines/${deliveryLine.id}/photo`);
-  assert.equal(linePhotoUpload.status, 200, await linePhotoUpload.text());
+  await expectStatus(linePhotoUpload, 200);
   const linePhotoOwnerRead = await api(a, `/api/delivery-lines/${deliveryLine.id}/photo`);
   assert.equal(linePhotoOwnerRead.status, 200);
   const linePhotoForeignRead = await api(b, `/api/delivery-lines/${deliveryLine.id}/photo`);
