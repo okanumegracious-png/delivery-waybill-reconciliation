@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/session";
+import { safeStoredImageType } from "@/lib/image-validation";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -69,16 +70,17 @@ export async function POST(_: NextRequest, { params }: { params: Promise<{ id: s
   const { id } = await params;
   const delivery = await db.delivery.findFirst({
     where: { id, organizationId: session.organizationId },
-    select: { id: true, waybillPhotoData: true, waybillPhotoType: true, waybillPhotoName: true }
+    select: { id: true, waybillPhotoData: true, waybillPhotoType: true }
   });
   if (!delivery) return NextResponse.json({ error: "Delivery not found." }, { status: 404 });
-  if (!delivery.waybillPhotoData || !delivery.waybillPhotoType?.startsWith("image/")) {
-    return NextResponse.json({ error: "Attach a waybill image before running OCR." }, { status: 400 });
+  const contentType = safeStoredImageType(delivery.waybillPhotoType);
+  if (!delivery.waybillPhotoData || !contentType) {
+    return NextResponse.json({ error: "Attach a PNG, JPEG, or WebP waybill image before running OCR." }, { status: 400 });
   }
 
   try {
     const base64 = Buffer.from(delivery.waybillPhotoData).toString("base64");
-    const imageUrl = `data:${delivery.waybillPhotoType};base64,${base64}`;
+    const imageUrl = `data:${contentType};base64,${base64}`;
     const upstream = await fetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
       headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
@@ -105,8 +107,7 @@ export async function POST(_: NextRequest, { params }: { params: Promise<{ id: s
     });
 
     if (!upstream.ok) {
-      const detail = await upstream.text();
-      console.error("OpenAI waybill OCR failed:", upstream.status, detail.slice(0, 1000));
+      console.error("[api] POST /api/deliveries/[id]/extract-waybill provider request failed", { status: upstream.status });
       return NextResponse.json({ error: "The OCR provider could not process this image. Please retry or enter the details manually." }, { status: 502 });
     }
 
@@ -121,29 +122,31 @@ export async function POST(_: NextRequest, { params }: { params: Promise<{ id: s
       ? parsed.lines.reduce((sum, line) => sum + line.confidence, 0) / parsed.lines.length
       : null;
 
-    const extraction = await db.waybillExtraction.create({
-      data: {
-        deliveryId: delivery.id,
-        rawJson: parsed,
-        provider: "openai:gpt-4o-mini",
-        confidenceAvg
-      }
-    });
-
-    await db.auditLog.create({
-      data: {
-        organizationId: session.organizationId,
-        userId: session.id,
-        entity: "WaybillExtraction",
-        entityId: extraction.id,
-        action: "CREATE",
-        newValue: { deliveryId: delivery.id, lineCount: parsed.lines.length, confidenceAvg }
-      }
+    const extraction = await db.$transaction(async tx => {
+      const saved = await tx.waybillExtraction.create({
+        data: {
+          deliveryId: delivery.id,
+          rawJson: parsed,
+          provider: "openai:gpt-4o-mini",
+          confidenceAvg
+        }
+      });
+      await tx.auditLog.create({
+        data: {
+          organizationId: session.organizationId,
+          userId: session.id,
+          entity: "WaybillExtraction",
+          entityId: saved.id,
+          action: "CREATE",
+          newValue: { deliveryId: delivery.id, lineCount: parsed.lines.length, confidenceAvg }
+        }
+      });
+      return saved;
     });
 
     return NextResponse.json({ id: extraction.id, ...parsed, confidence_avg: confidenceAvg });
   } catch (error) {
-    console.error("Waybill OCR error:", error);
+    console.error("[api] POST /api/deliveries/[id]/extract-waybill failed", { name: error instanceof Error ? error.name : "UnknownError" });
     return NextResponse.json({ error: "Waybill OCR failed. Check the image and try again, or enter the details manually." }, { status: 502 });
   }
 }
