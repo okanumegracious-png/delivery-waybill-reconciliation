@@ -24,7 +24,13 @@ async function api(account: Account, path: string, init: RequestInit = {}) {
   return fetch(`${baseUrl}${path}`, { ...init, headers });
 }
 
-async function expectStatus(response: Response, expected: number) {\n  if (response.status !== expected) {\n    assert.fail(`Expected HTTP ${expected}, received ${response.status}: ${await response.text()}`);\n  }\n}\n\nasync function json(response: Response) {
+async function expectStatus(response: Response, expected: number) {
+  if (response.status !== expected) {
+    assert.fail(`Expected HTTP ${expected}, received ${response.status}: ${await response.text()}`);
+  }
+}
+
+async function json(response: Response) {
   return response.json() as Promise<Record<string, any>>;
 }
 
