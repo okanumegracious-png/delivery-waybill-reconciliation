@@ -13,9 +13,10 @@ async function main() {
   });
   await db.user.upsert({
     where: { email },
+    // Do not reset an existing administrator's password on every application boot.
+    // Password changes are managed by the authenticated profile flow.
     update: {
       name: process.env.ADMIN_NAME || "Workspace Administrator",
-      passwordHash: await bcrypt.hash(password, 12),
       role: Role.ADMIN,
       active: true,
       organizationId: org.id,
