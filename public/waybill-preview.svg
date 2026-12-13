@@ -2,8 +2,8 @@
 <title id="title">Delivery and Waybill Reconciliation</title>
 <desc id="desc">A procurement operations workspace for checking purchase orders, supplier waybills and physical deliveries.</desc>
 <defs>
-  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#123d2d"/><stop offset="1" stop-color="#176b4b"/></linearGradient>
-  <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#f2f8f4"/></linearGradient>
+  <radialGradient id="bg" cx="24%" cy="18%" r="95%"><stop offset="0" stop-color="#123d2d"/><stop offset="1" stop-color="#176b4b"/></radialGradient>
+  <radialGradient id="paper" cx="50%" cy="0%" r="120%"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#f2f8f4"/></radialGradient>
   <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="14" stdDeviation="18" flood-color="#09291d" flood-opacity=".24"/></filter>
 </defs>
 <rect width="1200" height="630" fill="url(#bg)"/>
