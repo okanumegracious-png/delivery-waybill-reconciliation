@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title desc">
+<title id="title">Delivery and Waybill Reconciliation</title>
+<desc id="desc">A procurement operations workspace for checking purchase orders, supplier waybills and physical deliveries.</desc>
+<defs>
+  <radialGradient id="bg" cx="24%" cy="18%" r="95%"><stop offset="0" stop-color="#123d2d"/><stop offset="1" stop-color="#176b4b"/></radialGradient>
+  <radialGradient id="paper" cx="50%" cy="0%" r="120%"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#f2f8f4"/></radialGradient>
+  <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="14" stdDeviation="18" flood-color="#09291d" flood-opacity=".24"/></filter>
+</defs>
+<rect width="1200" height="630" fill="url(#bg)"/>
+<g opacity=".14" stroke="#d6eadc" stroke-width="1"><path d="M80 0V630M180 0V630M280 0V630M380 0V630M480 0V630M580 0V630M680 0V630M780 0V630M880 0V630M980 0V630M1080 0V630"/></g>
+<circle cx="1070" cy="80" r="230" fill="#8ebda0" opacity=".1"/>
+<g transform="translate(78 82)">
+  <rect width="58" height="58" rx="14" fill="#fff"/>
+  <path d="M15 18h28v24H15zM21 24h16M21 30h16M21 36h10" fill="none" stroke="#176b4b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="78" y="24" fill="#d9eee0" font-family="Arial,sans-serif" font-size="16" font-weight="700" letter-spacing="2">DELIVERY CONTROL</text>
+  <text x="78" y="53" fill="#fff" font-family="Arial,sans-serif" font-size="24" font-weight="700">WAYBILL RECONCILIATION</text>
+  <text x="0" y="160" fill="#fff" font-family="Arial,sans-serif" font-size="52" font-weight="700" letter-spacing="-1.8">Verify every delivery.</text>
+  <text x="0" y="220" fill="#fff" font-family="Arial,sans-serif" font-size="52" font-weight="700" letter-spacing="-1.8">Resolve every variance.</text>
+  <text x="2" y="274" fill="#d9eee0" font-family="Arial,sans-serif" font-size="22">Match purchase orders, supplier waybills and physical receipts.</text>
+  <g transform="translate(0 326)">
+    <rect width="244" height="54" rx="9" fill="#fff"/>
+    <text x="24" y="34" fill="#176b4b" font-family="Arial,sans-serif" font-size="17" font-weight="700">PROCUREMENT CONTROL</text>
+  </g>
+</g>
+<g transform="translate(690 110)" filter="url(#shadow)">
+  <rect width="430" height="400" rx="20" fill="url(#paper)"/>
+  <text x="34" y="48" fill="#183229" font-family="Arial,sans-serif" font-size="17" font-weight="700">DELIVERY CHECK</text>
+  <text x="34" y="76" fill="#64786d" font-family="Arial,sans-serif" font-size="13">Illustrative reconciliation record</text>
+  <g transform="translate(34 108)">
+    <rect width="362" height="62" rx="10" fill="#e8f2eb"/>
+    <text x="16" y="25" fill="#536a60" font-family="Arial,sans-serif" font-size="12" font-weight="700">PURCHASE ORDER</text>
+    <text x="16" y="48" fill="#183229" font-family="Arial,sans-serif" font-size="19" font-weight="700">100 units</text>
+    <circle cx="330" cy="31" r="13" fill="#176b4b"/><path d="m324 31 4 4 8-9" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(34 182)">
+    <rect width="362" height="62" rx="10" fill="#e8f2eb"/>
+    <text x="16" y="25" fill="#536a60" font-family="Arial,sans-serif" font-size="12" font-weight="700">SUPPLIER WAYBILL</text>
+    <text x="16" y="48" fill="#183229" font-family="Arial,sans-serif" font-size="19" font-weight="700">100 units</text>
+    <circle cx="330" cy="31" r="13" fill="#176b4b"/><path d="m324 31 4 4 8-9" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(34 256)">
+    <rect width="362" height="62" rx="10" fill="#d7eadc"/>
+    <text x="16" y="25" fill="#315a45" font-family="Arial,sans-serif" font-size="12" font-weight="700">PHYSICALLY RECEIVED</text>
+    <text x="16" y="48" fill="#123d2d" font-family="Arial,sans-serif" font-size="19" font-weight="700">92 units</text>
+    <rect x="270" y="16" width="76" height="30" rx="15" fill="#176b4b"/>
+    <text x="308" y="36" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="12" font-weight="700">SHORT 8</text>
+  </g>
+  <path d="M34 342h362" stroke="#dce8df"/>
+  <text x="34" y="371" fill="#536a60" font-family="Arial,sans-serif" font-size="13" font-weight="700">Evidence-backed claims. Human review.</text>
+</g>
+<text x="78" y="584" fill="#d9eee0" font-family="Arial,sans-serif" font-size="14">DELIVERY VERIFICATION  •  VARIANCE TRACKING  •  SUPPLIER CLAIMS</text>
+</svg>
