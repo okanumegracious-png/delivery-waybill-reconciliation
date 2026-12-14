@@ -471,3 +471,43 @@ img { height:auto; }
 @media (prefers-reduced-motion:reduce) {
   *, *::before, *::after { animation:none !important; transition:none !important; scroll-behavior:auto !important; }
 }
+
+
+/* D3 Motion Pro: tactile, spring-driven workspace interactions. */
+:root {
+  --d3-motion-stiffness: 520;
+  --d3-motion-damping: 32;
+  --d3-motion-mass: 1;
+}
+.d3-motion-target {
+  transform-origin: center;
+  scale: var(--d3-press-scale, 1);
+  will-change: scale;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn, .nav, .stat-action, .tag-action, .profile-trigger,
+.mobile-menu-button, .mobile-menu-close {
+  transition-property: color, background-color, border-color, box-shadow;
+  transition-duration: 150ms;
+  transition-timing-function: cubic-bezier(.2,.7,.2,1);
+}
+.btn:hover, .nav:hover, .stat-action:hover, .tag-action:hover,
+.profile-trigger:hover, .mobile-menu-button:hover, .mobile-menu-close:hover {
+  box-shadow: 0 5px 16px rgb(18 61 45 / 10%);
+}
+.btn:active, .nav:active, .stat-action:active, .tag-action:active,
+.profile-trigger:active, .mobile-menu-button:active, .mobile-menu-close:active {
+  scale: .985;
+}
+.stat, .panel, .modal, .loginbox, .copilot-summary, .copilot-extract-grid > div {
+  contain: layout paint;
+}
+.shell, .login { min-height: 100vh; min-height: 100svh; }
+.modal { max-height: 90vh; max-height: 90svh; }
+@media (max-width: 640px) {
+  .modal { max-height: 94vh; max-height: 94svh; }
+  .login { min-height: 100vh; min-height: 100svh; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .d3-motion-target { scale: 1 !important; will-change: auto; }
+}

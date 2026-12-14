@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "@nigerian-design-system/styles";
 import "./globals.css";
+import MotionLayer from "@/app/components/motion-layer";
 
 const siteUrl = "https://delivery-waybill-reconciliation.onrender.com";
 
@@ -62,5 +63,5 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en"><body>{children}</body></html>;
+  return <html lang="en"><body>{children}<MotionLayer /></body></html>;
 }
