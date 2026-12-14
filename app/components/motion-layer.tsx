@@ -106,8 +106,9 @@ export default function MotionLayer() {
       }
     };
     const releasePointer = (event: PointerEvent) => {
-      const element = findTarget(event.target);
+      const element = pressedPointers.get(event.pointerId);
       if (element) animate(element, 1);
+      pressedPointers.delete(event.pointerId);
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Enter" && event.key !== " ") return;
