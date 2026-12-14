@@ -29,6 +29,7 @@ export default function MotionLayer() {
   useEffect(() => {
     const states = new WeakMap<HTMLElement, SpringState>();
     const active = new Set<SpringState>();
+    const pressedPointers = new Map<number, HTMLElement>();
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
 
     const getState = (element: HTMLElement) => {
@@ -99,7 +100,10 @@ export default function MotionLayer() {
     const onPointerDown = (event: PointerEvent) => {
       if (event.button !== 0) return;
       const element = findTarget(event.target);
-      if (element) animate(element, 0.975);
+      if (element) {
+        pressedPointers.set(event.pointerId, element);
+        animate(element, 0.975);
+      }
     };
     const releasePointer = (event: PointerEvent) => {
       const element = findTarget(event.target);
