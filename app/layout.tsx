@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import "@nigerian-design-system/styles";
 import "./globals.css";
 import MotionLayer from "@/app/components/motion-layer";
 
@@ -58,10 +57,14 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#176b4b",
+  themeColor: "#F6F4EC",
   colorScheme: "light",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en"><body>{children}<MotionLayer /></body></html>;
+  return (
+    <html lang="en">
+      <body>{children}<MotionLayer /></body>
+    </html>
+  );
 }
