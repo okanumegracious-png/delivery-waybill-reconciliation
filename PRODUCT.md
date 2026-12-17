@@ -32,6 +32,7 @@ Constraints: max 5 MB evidence images; mobile camera capture via `capture="envir
 
 Product names in use: "Delivery & Waybill Reconciliation" (official) and "Waybill Delivery Control" (in-app brand). Existing logo assets: `/waybill-mark.svg`, `/waybill-preview.svg`. Tone: operational, precise, trustworthy; money and evidence are serious matters.
 Visual direction is intentionally open: the incumbent look is only evidence, not a constraint.
+Standing direction preference (user, 2026-12-16): a clean, readable, conventional operations UI with Vercel-level craft; a themed world (the earlier stock-book ledger) was explicitly rejected.
 
 ## Evidence on Hand
 

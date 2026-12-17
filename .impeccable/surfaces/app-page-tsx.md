@@ -20,7 +20,7 @@ Warehouse storekeepers on phones (primary), procurement officers and administrat
 Capture a delivery fast (waybill number, per-line ordered/waybill/physical counts, condition, photos, signatures), see variance and shortage value immediately, review exceptions, and track supplier claims.
 
 ## Proof
-The four-column line table (line / ordered / waybill / physical) with live variance circled in the margin, the double-rule shortage total, the stamped received docket, and the margin rule tracking the live row.
+The four-column line table (ordered / waybill / physical) with tabular figures that align for instant comparison, status pills that carry the only colour, and the summary strip of open exceptions, recovered value, suppliers and open deliveries.
 
 ## Constraints
 - Data model (Prisma), API routes and the Render/PostgreSQL deployment stay unchanged.
@@ -30,18 +30,18 @@ The four-column line table (line / ordered / waybill / physical) with live varia
 
 ## Direction contract
 
-**THESIS:** The storekeeper's phone is a ruled stock book: every delivery is a line entered in ink, checked in the margin, stamped when received - refusing the dashboard-of-cards default.
+**THESIS:** A quiet, precise operations workspace: neutral surfaces, black ink, and state colour only where money or exceptions are at stake - refusing both the themed-dashboard look and the generic template.
 
-**OWN-WORLD:** Warm paper ground `#F7F5EE`, ink blue `#1F3A93` for recorded figures, margin red `#B4322B` for what the book flags, night `#0F1B33` for headings; ruled-line rhythm carries density; Archivo for labels and Courier Prime for figures and amounts; signature move: the red margin rule that tracks the live row.
+**OWN-WORLD:** White and `#FAFAFA` surfaces, `#EAEAEA` hairlines, near-black `#171717` text, system UI type with tabular figures, 6-10px control radii, status pills (claim red, review amber, closed green) carrying the only saturated colour; signature move: the aligned figure columns plus the status-pill vocabulary that makes a delivery's state readable in one row.
 
-**STORY:** A storekeeper opens the book on today's delivery, reads ordered vs waybill vs physical per line, enters counts, sees the shortage circled in the margin, signs and stamps the docket - and the exception is already a ledger entry with a claim reference.
+**STORY:** A storekeeper opens the workspace on their phone, records a delivery line by line with photos and signatures, sees the shortage immediately, and leaves knowing the exception is logged; procurement opens the same records on desktop as dense tables and follows the claim.
 
-**FIRST VIEWPORT:** Phone, 390 wide: "Goods received" heading with a rotated "BAY 2 RECEIVING" stamp; waybill/PO/supplier meta on ruled lines; a four-column line table (LINE / ORD / WB / PHY) in tabular figures with one row flagged red and circled; "−4 cartons · shortage ₦38,000" note; a double-ruled SHORTAGE VALUE total; a RECEIVED · SIGNED stamp; ledger tabs (RECEIVE / REGISTER / CLAIMS) with the active one underlined red.
+**FIRST VIEWPORT:** Phone, 390 wide: compact top bar with the workspace name, "Delivery overview" title, four summary figures (open exceptions, recovered value, active suppliers, open deliveries) as bordered cells, the recent-deliveries table with status pills, and the bottom tab bar (Home / Deliveries / Exceptions / Claims / More).
 
-**FORM:** Chosen card: the roll's assignment (Stock-book ledger), position 7 of my grounded list; seed:9e602aea4275632d.
+**FORM:** seed: none (pinned) - "clean and readable", the user's words, taking the standing exit; craft bar: Vercel.
 
 **FINISH:** "unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance"
 
 ## Open decisions
-- Icon set: draw from icons8 once its MCP auth is approved; fall back to authored SVG in the ledger stroke.
-- Desktop: how the ledger columns expand (sidebar as index tabs).
+- Icon set: icons8 MCP is connected; the app currently ships lucide-react.
+- Desktop: how far tables expand within the 1240px content width.
